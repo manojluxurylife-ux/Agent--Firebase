@@ -2,7 +2,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Maximize2, RotateCcw, Zap, Copy, Download, BookOpen, 
-  ChevronRight, AlertTriangle, AlertCircle, Check, Info, Send, X, Minimize2
+  ChevronRight, AlertTriangle, AlertCircle, Check, Info, Send, X, Minimize2, Upload
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 
@@ -88,6 +88,48 @@ export default function DraftingPage({
   enlargedElement,
   setEnlargedElement,
 }: DraftingPageProps) {
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [isDragging, setIsDragging] = React.useState(false);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const text = event.target?.result;
+      if (typeof text === 'string') {
+        setDraftModel(text);
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = () => {
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const text = event.target?.result;
+      if (typeof text === 'string') {
+        setDraftModel(text);
+      }
+    };
+    reader.readAsText(file);
+  };
+
   return (
     <motion.div 
       key="drafting" 
@@ -158,19 +200,61 @@ export default function DraftingPage({
                 className="w-full h-48 bg-white/5 border border-white/10 rounded-xl p-3 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition-colors resize-none custom-scrollbar"
               />
             </div>
-            <div>
+            <div className="flex flex-col">
               <div className="flex justify-between items-center mb-2">
                 <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest block font-sans">Model Draft / Template</label>
-                <button onClick={() => setEnlargedElement('model')} className="p-1 text-slate-500 hover:text-indigo-400 transition-colors cursor-pointer" title="Enlarge">
-                  <Maximize2 size={12} />
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button 
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()} 
+                    className="p-1 text-slate-400 hover:text-indigo-400 transition-colors cursor-pointer flex items-center gap-1 text-[9px] font-black uppercase tracking-wider font-sans"
+                    title="Upload File"
+                  >
+                    <Upload size={12} className="text-indigo-400" />
+                    <span>Upload File</span>
+                  </button>
+                  <button onClick={() => setEnlargedElement('model')} className="p-1 text-slate-500 hover:text-indigo-400 transition-colors cursor-pointer" title="Enlarge">
+                    <Maximize2 size={12} />
+                  </button>
+                </div>
               </div>
-              <textarea 
-                value={draftModel} 
-                onChange={e => setDraftModel(e.target.value)}
-                placeholder="Upload or paste a model draft..."
-                className="w-full h-48 bg-white/5 border border-white/10 rounded-xl p-3 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition-colors resize-none custom-scrollbar"
-              />
+              <div 
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+                className={`relative w-full rounded-xl border transition-all duration-200 overflow-hidden ${
+                  isDragging ? 'border-indigo-500 bg-indigo-500/10' : 'border-white/10 bg-white/5'
+                }`}
+              >
+                <textarea 
+                  value={draftModel} 
+                  onChange={e => setDraftModel(e.target.value)}
+                  placeholder="Upload or paste a model draft / template document..."
+                  className="w-full h-48 bg-transparent p-3 text-xs text-slate-300 placeholder-slate-600 focus:outline-none focus:ring-1 focus:ring-indigo-505/30 resize-none custom-scrollbar relative z-10"
+                />
+                <input 
+                  type="file" 
+                  ref={fileInputRef} 
+                  onChange={handleFileChange} 
+                  accept=".txt,.md,.rtf,.doc,.docx,.pdf,text/*" 
+                  className="hidden" 
+                />
+                
+                {/* Overlay visual when empty and not editing */}
+                {!draftModel && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center select-none bg-[#050810]/40 z-0">
+                    <Upload size={20} className="text-indigo-500 animate-pulse mb-1.5" />
+                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-2">Drag & Drop file here</span>
+                    <button 
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="px-3 py-1 bg-indigo-600/20 hover:bg-indigo-600/40 text-indigo-400 border border-indigo-500/30 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all cursor-pointer shadow-sm relative z-20 pointer-events-auto"
+                    >
+                      Choose File
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
             <button 
               onClick={() => handleAIDrafting()}
@@ -473,12 +557,47 @@ export default function DraftingPage({
                   />
                 )}
                 {enlargedElement === 'model' && (
-                  <textarea 
-                    value={draftModel} 
-                    onChange={e => setDraftModel(e.target.value)}
-                    className="w-full h-full bg-transparent border-none focus:outline-none font-sans text-sm text-slate-300 resize-none"
-                    placeholder="Paste model template here..." 
-                  />
+                  <div 
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onDrop={handleDrop}
+                    className="relative w-full h-full flex flex-col"
+                  >
+                    <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/5">
+                      <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 font-sans">Draft Template Document</span>
+                      <button 
+                        type="button" 
+                        onClick={() => fileInputRef.current?.click()}
+                        className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[10px] font-black uppercase tracking-widest transition-colors flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Upload size={12} />
+                        <span>Upload File from Device</span>
+                      </button>
+                    </div>
+
+                    <div className="flex-1 relative">
+                      <textarea 
+                        value={draftModel} 
+                        onChange={e => setDraftModel(e.target.value)}
+                        className="w-full h-full bg-transparent border-none focus:outline-none font-sans text-sm text-slate-300 resize-none relative z-10 custom-scrollbar"
+                        placeholder="Paste model template here..." 
+                      />
+                      {!draftModel && (
+                        <div className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center select-none bg-white/[0.01] rounded-2xl border border-dashed border-white/10 z-0">
+                          <Upload size={32} className="text-slate-600 mb-2" />
+                          <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Upload a Model Draft or Template File</p>
+                          <p className="text-[11px] text-slate-500 max-w-sm mb-4">Drag and drop your file (PDF, Word, or plain text doc) right here, or click to select from your local device.</p>
+                          <button 
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-black uppercase tracking-widest rounded-lg text-[10px] transition-all shadow-md cursor-pointer pointer-events-auto"
+                          >
+                            Select Document
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 )}
                 {enlargedElement === 'pad' && (
                   <div 

@@ -1,5 +1,6 @@
 "use client";
 import { useState, useRef, useCallback, useEffect, ChangeEvent, DragEvent } from "react";
+import { Eye, EyeOff } from "lucide-react";
 
 // ── Design tokens ─────────────────────────────────────────────
 const C = {
@@ -386,6 +387,7 @@ export default function ContractEngine() {
   // Enable connected key automatically if compiled process.env.API_KEY is available
   const [keyActive, setKeyActive] = useState(!!process.env.API_KEY);
   const [keyInput, setKeyInput] = useState("");
+  const [showKeyToggle, setShowKeyToggle] = useState(false);
 
   // Knowledge Base State
   const [laws, setLaws] = useState<LawFramework[]>(() => {
@@ -744,9 +746,14 @@ CRITICAL: Draft the entire contract fully embodying and respecting this governin
           </div>
           {!keyActive ? (
             <div style={{ display:"flex", gap:6, alignItems:"center" }}>
-              <input type="password" placeholder="Gemini API Key…" value={keyInput} onChange={e=>setKeyInput(e.target.value)}
-                onKeyDown={e=>{ if(e.key==="Enter"&&keyInput){ setApiKey(keyInput); setKeyActive(true); }}}
-                style={{ background:"rgba(255,255,255,0.05)", border:`1px solid ${C.border}`, borderRadius:7, padding:"6px 12px", color:C.text, fontSize:11, fontFamily:"sans-serif", width:180, outline:"none" }} />
+              <div style={{ position:"relative", display:"flex", alignItems:"center" }}>
+                <input type={showKeyToggle ? "text" : "password"} placeholder="Gemini API Key…" value={keyInput} onChange={e=>setKeyInput(e.target.value)}
+                  onKeyDown={e=>{ if(e.key==="Enter"&&keyInput){ setApiKey(keyInput); setKeyActive(true); }}}
+                  style={{ background:"rgba(255,255,255,0.05)", border:`1px solid ${C.border}`, borderRadius:7, padding:"6px 32px 6px 12px", color:C.text, fontSize:11, fontFamily:"sans-serif", width:180, outline:"none" }} />
+                <button type="button" onClick={()=>setShowKeyToggle(!showKeyToggle)} style={{ position:"absolute", right:8, background:"none", border:"none", padding:0, cursor:"pointer", color:C.muted, outline:"none", display:"flex", alignItems:"center" }} title={showKeyToggle ? "Hide key" : "Show key"}>
+                  {showKeyToggle ? <EyeOff size={13} /> : <Eye size={13} />}
+                </button>
+              </div>
               <button onClick={()=>{ if(keyInput){ setApiKey(keyInput); setKeyActive(true); }}}
                 style={{ background:C.gold, color:C.bg, border:"none", borderRadius:7, padding:"6px 14px", fontSize:11, fontFamily:"sans-serif", fontWeight:700, cursor:"pointer" }}>
                 Activate
