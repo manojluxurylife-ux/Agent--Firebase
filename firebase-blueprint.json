@@ -1,0 +1,51 @@
+{
+  "entities": {
+    "Advocate": {
+      "title": "Advocate Profile",
+      "description": "Information about an advocate registered with Nexus Justice",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "barCouncil": { "type": "string" },
+        "plan": { "type": "string" },
+        "coupon": { "type": "string" },
+        "status": { "type": "string" },
+        "joined": { "type": "string" },
+        "lastLogin": { "type": "string" },
+        "state": { "type": "string" },
+        "district": { "type": "string" },
+        "subDistrict": { "type": "string" },
+        "location": { "type": "string" },
+        "spec": { "type": "string" }
+      },
+      "required": ["id", "name", "email", "phone"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Advocate or administrative message",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "from": { "type": "string" },
+        "advId": { "type": "string" },
+        "role": { "type": "string" },
+        "text": { "type": "string" },
+        "time": { "type": "string" }
+      },
+      "required": ["id", "from", "text", "time"]
+    }
+  },
+  "firestore": {
+    "/advocates/{id}": {
+      "schema": "Advocate",
+      "description": "Registered advocates and partner registry"
+    },
+    "/chats/{id}": {
+      "schema": "Message",
+      "description": "Messages sent between advocates and admin"
+    }
+  }
+}
