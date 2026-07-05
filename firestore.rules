@@ -12,6 +12,14 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isOwner(email) {
+      return isSignedIn() && request.auth.token.email == email;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.email == 'manojbillionaire123@gmail.com';
+    }
+
     function isValidId(id) {
       return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
@@ -45,23 +53,32 @@ service cloud.firestore {
     // Match blocks
 
     match /advocates/{id} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn()
+      allow read: if isAdmin() || (isSignedIn() && isOwner(existing().email));
+      allow create: if isAdmin() || (isSignedIn() && isOwner(incoming().email)
         && isValidId(id)
-        && isValidAdvocate(incoming());
-      allow update: if isSignedIn()
+        && isValidAdvocate(incoming()));
+      allow update: if isAdmin() || (isSignedIn() && isOwner(existing().email) && isOwner(incoming().email)
         && isValidId(id)
-        && isValidAdvocate(incoming())
-        && (incoming().email == existing().email); // Prevent hijacking registration details
-      allow delete: if false; // Profiles are permanent
+        && isValidAdvocate(incoming()));
+      allow delete: if isAdmin();
     }
 
     match /chats/{id} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn()
+      allow read: if isAdmin() || (isSignedIn() && (existing().advId == request.auth.uid || existing().from == request.auth.token.email));
+      allow create: if isAdmin() || (isSignedIn() && (incoming().advId == request.auth.uid || incoming().from == request.auth.token.email)
         && isValidId(id)
-        && isValidMessage(incoming());
-      allow update, delete: if false; // Chats cannot be modified or deleted
+        && isValidMessage(incoming()));
+      allow update, delete: if isAdmin();
+    }
+
+    match /uploads/{id} {
+      allow read, update, delete: if isAdmin() || (isSignedIn() && (existing().ownerEmail == request.auth.token.email || existing().userId == request.auth.uid));
+      allow create: if isAdmin() || (isSignedIn() && (incoming().ownerEmail == request.auth.token.email || incoming().userId == request.auth.uid));
+    }
+
+    match /documents/{id} {
+      allow read, update, delete: if isAdmin() || (isSignedIn() && (existing().ownerEmail == request.auth.token.email || existing().userId == request.auth.uid));
+      allow create: if isAdmin() || (isSignedIn() && (incoming().ownerEmail == request.auth.token.email || incoming().userId == request.auth.uid));
     }
   }
 }

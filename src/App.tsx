@@ -561,12 +561,9 @@ const App: React.FC = () => {
   }, [adminRegistry]);
 
   const isUserAdmin = (name: string, email: string) => {
-    if (!name || !email) return false;
-    const n = name.trim().toLowerCase();
+    if (!email) return false;
     const e = email.trim().toLowerCase();
-    return adminRegistry.some(admin => 
-      admin.name.trim().toLowerCase() === n && admin.email.trim().toLowerCase() === e
-    );
+    return e === "manojbillionaire123@gmail.com";
   };
 
   const handleToggleShowPortals = () => {
@@ -3845,7 +3842,22 @@ Please provide an extremely precise, professional, and well-organized legal resp
 
             {view === 'agency-hq' && (
                <div className="w-full h-full overflow-hidden select-text bg-[#050914] relative animate-in fade-in duration-500">
-                  <AgencyHQ onBack={() => { setView('home'); }} />
+                  {loggedInUser && isUserAdmin(loggedInUser.name, loggedInUser.email) ? (
+                     <AgencyHQ onBack={() => { setView('home'); }} />
+                  ) : (
+                     <div className="flex flex-col items-center justify-center h-full gap-4 text-center p-6 bg-red-950/20">
+                        <div className="text-red-500 font-black text-2xl uppercase tracking-widest font-sans">🛑 Access Denied</div>
+                        <p className="text-slate-400 text-xs font-sans max-w-sm">
+                           The AgencyHQ Admin Panel is strictly reserved for authorized administrator coordinates.
+                        </p>
+                        <button 
+                           onClick={() => setView('home')} 
+                           className="px-4 py-2 mt-2 bg-red-600 hover:bg-red-500 text-white font-black text-[10px] uppercase tracking-wider rounded-xl transition-all cursor-pointer"
+                        >
+                           Return to Main Portal
+                        </button>
+                     </div>
+                  )}
                </div>
             )}
 
